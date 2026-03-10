@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grammar Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a1a;--panel:#10102a;--border:#2a2a5a;
+  --accent:#00ffcc;--accent2:#ff4466;--accent3:#ffcc00;
+  --text:#e0e0ff;--muted:#6060a0;--green:#44ff88;
+  --glow:0 0 20px var(--accent),0 0 40px rgba(0,255,204,.3);
+  --glow2:0 0 20px var(--accent2),0 0 40px rgba(255,68,102,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse at 20% 20%,rgba(0,255,204,.04) 0%,transparent 60%),
+    radial-gradient(ellipse at 80% 80%,rgba(255,68,102,.04) 0%,transparent 60%),
+    repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(255,255,255,.015) 40px,rgba(255,255,255,.015) 41px),
+    repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(255,255,255,.015) 40px,rgba(255,255,255,.015) 41px);
+}
+body::after{content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 4px);
+  pointer-events:none;z-index:9999;}
+
+/* SCREENS */
+.screen{display:none;width:100%;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+
+/* KEYFRAMES */
+@keyframes flicker{0%,95%,100%{opacity:1}96%,99%{opacity:.6}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-80px) scale(1.3)}}
+@keyframes modalPop{from{opacity:0;transform:translate(-50%,-50%) scale(.8)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
+/* TITLE */
+#screen-title{text-align:center;gap:28px;}
+.pixel-title{font-family:'Press Start 2P',monospace;font-size:clamp(18px,4vw,36px);color:var(--accent);
+  text-shadow:var(--glow);letter-spacing:2px;line-height:1.8;animation:flicker 3s infinite;}
+.pixel-sub{font-family:'Press Start 2P',monospace;font-size:clamp(8px,1.5vw,13px);color:var(--accent3);
+  text-shadow:0 0 10px var(--accent3);letter-spacing:3px;margin-top:-8px;}
+.hero-anim{font-size:80px;filter:drop-shadow(0 0 20px var(--accent));animation:float 3s ease-in-out infinite;}
+
+.btn-primary{font-family:'Press Start 2P',monospace;font-size:clamp(10px,2vw,14px);padding:18px 40px;
+  background:transparent;border:3px solid var(--accent);color:var(--accent);cursor:pointer;
+  text-transform:uppercase;letter-spacing:2px;transition:all .2s;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);position:relative;overflow:hidden;}
+.btn-primary::before{content:'';position:absolute;inset:0;background:var(--accent);
+  transform:scaleX(0);transform-origin:left;transition:transform .2s;z-index:-1;}
+.btn-primary:hover{color:var(--bg);box-shadow:var(--glow);}
+.btn-primary:hover::before{transform:scaleX(1);}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;pointer-events:none;}
+
+.info-box{background:var(--panel);border:1px solid var(--border);padding:20px 32px;max-width:560px;
+  text-align:center;font-size:14px;line-height:1.9;color:var(--muted);}
+.info-box strong{color:var(--accent3);}
+
+/* CHAR SELECT */
+#screen-charsel{gap:22px;text-align:center;}
+.charsel-title{font-family:'Press Start 2P',monospace;font-size:clamp(11px,2.5vw,18px);
+  color:var(--accent);text-shadow:var(--glow);}
+.char-grid{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:720px;}
+.char-card{background:var(--panel);border:2px solid var(--border);padding:18px 20px;cursor:pointer;
+  transition:all .2s;min-width:100px;text-align:center;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);position:relative;user-select:none;}
+.char-card:hover{border-color:var(--accent);transform:translateY(-6px);box-shadow:var(--glow);}
+.char-card.selected{border-color:var(--accent3);background:rgba(255,204,0,.1);box-shadow:0 0 20px var(--accent3);}
+.char-card.selected::after{content:'ELEGIDO';font-family:'Press Start 2P',monospace;font-size:6px;
+  color:var(--accent3);display:block;margin-top:6px;}
+.char-emoji{font-size:50px;display:block;margin-bottom:6px;filter:drop-shadow(0 0 8px rgba(255,255,255,.3));}
+.char-lbl{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);line-height:1.6;}
+.char-cls{font-size:11px;color:var(--accent3);margin-top:4px;font-weight:700;}
+.name-wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:480px;width:100%;}
+.name-lbl{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--muted);white-space:nowrap;}
+.name-input{flex:1;min-width:180px;background:rgba(255,255,255,.04);border:2px solid var(--border);
+  color:var(--text);font-family:'Exo 2',sans-serif;font-size:16px;padding:12px 16px;outline:none;transition:border-color .2s;}
+.name-input:focus{border-color:var(--accent);box-shadow:0 0 10px rgba(0,255,204,.2);}
+
+/* HUD */
+.hud{display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:10px;
+  padding:10px 16px;background:var(--panel);border:1px solid var(--border);border-bottom:3px solid var(--accent);}
+.hud-l{display:flex;align-items:center;gap:12px;}
+.hud-r{display:flex;align-items:center;gap:18px;}
+.p-tag{display:flex;align-items:center;gap:8px;}
+.p-av{font-size:24px;filter:drop-shadow(0 0 6px var(--accent));}
+.p-nm{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--accent);}
+.lives-row{display:flex;gap:6px;}
+.heart{font-size:20px;transition:all .3s;}
+.heart.lost{filter:grayscale(1);opacity:.3;transform:scale(.8);}
+.lv-badge{font-family:'Press Start 2P',monospace;font-size:9px;background:var(--accent3);
+  color:var(--bg);padding:4px 10px;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);}
+.timer{font-family:'Press Start 2P',monospace;font-size:14px;color:var(--accent3);
+  text-shadow:0 0 10px var(--accent3);min-width:80px;text-align:right;}
+.timer.urgent{color:var(--accent2);text-shadow:var(--glow2);animation:pulse .5s infinite;}
+.score-d{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--text);}
+.score-d span{color:var(--accent3);}
+
+/* Progress / XP */
+.prog-wrap{width:100%;height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));transition:width .5s;box-shadow:0 0 10px var(--accent);}
+.prog-lbl{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--muted);text-align:center;margin-top:4px;}
+.xp-row{display:flex;align-items:center;gap:10px;width:100%;}
+.xp-lbl{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--muted);white-space:nowrap;}
+.xp-wrap{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.xp-fill{height:100%;background:linear-gradient(90deg,#aa44ff,#ff44cc);transition:width .6s;box-shadow:0 0 8px #aa44ff;}
+
+/* Question card */
+.q-card{width:100%;background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--accent);
+  padding:24px 28px;position:relative;animation:slideIn .4s ease;}
+.type-badge{font-family:'Press Start 2P',monospace;font-size:8px;padding:4px 10px;display:inline-block;margin-bottom:12px;}
+.badge-q{background:rgba(0,255,204,.15);color:var(--accent);border:1px solid var(--accent);}
+.badge-a{background:rgba(255,204,0,.15);color:var(--accent3);border:1px solid var(--accent3);}
+.q-text{font-size:clamp(15px,2.5vw,20px);font-weight:700;line-height:1.6;color:#fff;margin-bottom:6px;}
+.q-inst{font-size:13px;color:var(--muted);margin-bottom:18px;font-style:italic;line-height:1.6;}
+.q-inst strong{color:var(--accent3);font-style:normal;}
+
+/* Special chars */
+.spec-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+.spec-lbl{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--muted);}
+.c-btn{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);
+  font-size:16px;padding:5px 11px;cursor:pointer;transition:all .15s;font-family:'Exo 2',sans-serif;}
+.c-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,255,204,.1);}
+
+/* Text input */
+.input-row{display:flex;gap:10px;align-items:stretch;}
+.ans-input{flex:1;background:rgba(255,255,255,.04);border:2px solid var(--border);color:var(--text);
+  font-family:'Exo 2',sans-serif;font-size:17px;padding:13px 16px;outline:none;transition:border-color .2s,box-shadow .2s;}
+.ans-input:focus{border-color:var(--accent);box-shadow:0 0 10px rgba(0,255,204,.2);}
+.ans-input.ai-wrong{border-color:var(--accent2)!important;box-shadow:0 0 14px rgba(255,68,102,.45)!important;animation:shake .4s;}
+.ans-input.ai-ok{border-color:var(--green)!important;box-shadow:0 0 14px rgba(68,255,136,.4)!important;}
+.btn-sub{font-family:'Press Start 2P',monospace;font-size:10px;padding:0 20px;background:var(--accent);
+  color:var(--bg);border:none;cursor:pointer;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);transition:all .2s;white-space:nowrap;min-height:50px;}
+.btn-sub:hover{background:#fff;box-shadow:var(--glow);}
+
+/* Options */
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:600px){.opts-grid{grid-template-columns:1fr;}}
+.opt-btn{background:rgba(255,255,255,.04);border:2px solid var(--border);color:var(--text);
+  font-family:'Exo 2',sans-serif;font-size:14px;font-weight:600;padding:14px 18px;
+  text-align:left;cursor:pointer;transition:all .2s;position:relative;}
+.opt-btn:hover:not(:disabled){border-color:var(--accent);background:rgba(0,255,204,.08);
+  padding-left:24px;box-shadow:inset 4px 0 0 var(--accent);}
+.opt-btn:disabled{cursor:default;}
+.opt-btn.correct{border-color:var(--green)!important;background:rgba(68,255,136,.15)!important;color:var(--green)!important;}
+.opt-btn.wrong{border-color:var(--accent2)!important;background:rgba(255,68,102,.15)!important;
+  color:var(--accent2)!important;animation:shake .4s;}
+
+/* Feedback banner */
+.fb-banner{width:100%;padding:14px 20px;font-family:'Press Start 2P',monospace;font-size:10px;
+  text-align:center;letter-spacing:1px;display:none;animation:slideIn .3s;line-height:2;}
+.fb-banner.ok{background:rgba(68,255,136,.1);border:2px solid var(--green);color:var(--green);display:block;}
+.fb-banner.bad{background:rgba(255,68,102,.1);border:2px solid var(--accent2);color:var(--accent2);display:block;}
+
+/* Combo / floater */
+.combo-d{font-family:'Press Start 2P',monospace;font-size:12px;color:var(--accent3);
+  text-align:right;text-shadow:0 0 10px var(--accent3);min-height:20px;}
+.float-txt{position:fixed;font-family:'Press Start 2P',monospace;font-size:16px;
+  pointer-events:none;animation:floatUp 1s ease forwards;z-index:999;}
+
+/* Result / Game Over */
+#screen-result,#screen-gameover{text-align:center;gap:24px;}
+.res-emoji{font-size:80px;animation:float 2s ease-in-out infinite;}
+.res-title{font-family:'Press Start 2P',monospace;font-size:clamp(14px,3vw,26px);}
+.res-stats{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;}
+.stat-box{background:var(--panel);border:1px solid var(--border);padding:16px 24px;min-width:110px;text-align:center;}
+.stat-val{font-family:'Press Start 2P',monospace;font-size:22px;color:var(--accent3);display:block;margin-bottom:6px;}
+.stat-lbl{font-size:12px;color:var(--muted);}
+.stars-row{display:flex;gap:8px;justify-content:center;font-size:36px;}
+
+/* Game screen layout */
+#screen-game{flex-direction:column;justify-content:flex-start;padding:12px 16px;gap:12px;max-width:900px;margin:0 auto;width:100%;}
+.sep{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);}
+#particles{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;}
+.screen>*{position:relative;z-index:1;}
+.sf{position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:0;transition:opacity .1s;}
+.sf.hit{background:rgba(255,68,102,.3);opacity:1;}
+.sf.good{background:rgba(0,255,204,.2);opacity:1;}
+
+/* WRONG ANSWER MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(5,5,20,.85);z-index:8000;
+  display:none;backdrop-filter:blur(5px);}
+.modal-overlay.show{display:block;}
+.modal-box{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:var(--panel);border:2px solid var(--accent2);
+  box-shadow:0 0 50px rgba(255,68,102,.5),0 0 100px rgba(255,68,102,.15);
+  padding:36px 40px;max-width:540px;width:90%;z-index:8001;
+  animation:modalPop .35s cubic-bezier(.34,1.56,.64,1) both;text-align:center;}
+.modal-skull{font-size:56px;display:block;margin-bottom:14px;
+  filter:drop-shadow(0 0 16px var(--accent2));animation:float 2s ease-in-out infinite;}
+.modal-title{font-family:'Press Start 2P',monospace;font-size:clamp(11px,2vw,16px);
+  color:var(--accent2);text-shadow:var(--glow2);margin-bottom:18px;letter-spacing:1px;}
+.modal-why{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.7;font-style:italic;}
+.modal-label{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--muted);
+  margin-bottom:10px;letter-spacing:2px;}
+.modal-answer{background:rgba(0,255,204,.07);border:2px solid var(--accent);
+  padding:16px 20px;font-size:clamp(14px,2.5vw,18px);font-weight:700;color:var(--accent);
+  line-height:1.6;margin-bottom:22px;font-style:italic;}
+.modal-lives{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--accent3);margin-bottom:24px;line-height:2;}
+.btn-modal-close{font-family:'Press Start 2P',monospace;font-size:11px;padding:15px 34px;
+  background:var(--accent2);color:#fff;border:none;cursor:pointer;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);transition:all .2s;letter-spacing:1px;}
+.btn-modal-close:hover{background:#fff;color:var(--accent2);box-shadow:var(--glow2);}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div class="sf" id="sf"></div>
+
+<!-- TITLE -->
+<div id="screen-title" class="screen active">
+  <div class="hero-anim">🧙</div>
+  <div>
+    <div class="pixel-title">GRAMMAR<br>QUEST</div>
+    <div class="pixel-sub">&#9658; PREGUNTA &amp; RESPONDE &#9668;</div>
+  </div>
+  <div class="info-box">
+    <strong>&#9876; MISIÓN:</strong> Domina las preguntas y respuestas para subir de nivel.<br><br>
+    <strong>&#10084; VIDAS:</strong> 3 &nbsp;|&nbsp; <strong>&#9201; TIEMPO:</strong> 10 min &nbsp;|&nbsp; <strong>&#128203; PREGUNTAS:</strong> 10<br><br>
+    Si ves una <strong>oración</strong> &rarr; escribe la pregunta completa <strong>(¡con ¿? y acentos!)</strong>.<br>
+    Si ves una <strong>pregunta</strong> &rarr; selecciona la respuesta correcta.
+  </div>
+  <button class="btn-primary" onclick="goCharSel()">&#9654; INICIAR AVENTURA</button>
+</div>
+
+<!-- CHAR SELECT -->
+<div id="screen-charsel" class="screen">
+  <div class="charsel-title">— ELIGE TU PERSONAJE —</div>
+  <div class="char-grid" id="charGrid"></div>
+  <div class="name-wrap">
+    <div class="name-lbl">NOMBRE:</div>
+    <input class="name-input" id="pName" type="text" maxlength="16" placeholder="Escribe tu nombre de héroe..." autocomplete="off"/>
+  </div>
+  <button class="btn-primary" id="btnPlay" onclick="startGame()" disabled>&#9654; ¡A JUGAR!</button>
+  <div style="font-family:'Press Start 2P',monospace;font-size:8px;color:var(--muted);text-align:center;max-width:380px;line-height:1.8">
+    Haz clic en un personaje y escribe tu nombre para continuar
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div class="hud">
+    <div class="hud-l">
+      <div class="p-tag">
+        <span class="p-av" id="hudAv">🧙</span>
+        <span class="p-nm" id="hudNm">JUGADOR</span>
+      </div>
+      <div class="lives-row">
+        <span class="heart" id="h1">&#10084;&#65039;</span>
+        <span class="heart" id="h2">&#10084;&#65039;</span>
+        <span class="heart" id="h3">&#10084;&#65039;</span>
+      </div>
+      <div class="lv-badge" id="lvBadge">LV 1</div>
+    </div>
+    <div class="hud-r">
+      <div class="score-d">SCORE <span id="scoreD">0</span></div>
+      <div class="timer" id="timerD">10:00</div>
+    </div>
+  </div>
+  <div style="width:100%">
+    <div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="prog-lbl" id="progLbl">PREGUNTA 0 / 10</div>
+  </div>
+  <div class="xp-row">
+    <div class="xp-lbl">XP</div>
+    <div class="xp-wrap"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+  </div>
+  <div class="combo-d" id="comboD"></div>
+  <div class="q-card" id="qCard">
+    <div class="type-badge" id="tBadge"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-inst" id="qInst"></div>
+    <div id="inputArea" style="display:none">
+      <div class="spec-row">
+        <span class="spec-lbl">Insertar:</span>
+        <button class="c-btn" onclick="ins('¿')">¿</button>
+        <button class="c-btn" onclick="ins('?')">?</button>
+        <button class="c-btn" onclick="ins('á')">á</button>
+        <button class="c-btn" onclick="ins('é')">é</button>
+        <button class="c-btn" onclick="ins('í')">í</button>
+        <button class="c-btn" onclick="ins('ó')">ó</button>
+        <button class="c-btn" onclick="ins('ú')">ú</button>
+        <button class="c-btn" onclick="ins('ü')">ü</button>
+        <button class="c-btn" onclick="ins('ñ')">ñ</button>
+      </div>
+      <div class="input-row">
+        <input type="text" class="ans-input" id="txtAns" placeholder="Escribe aquí la pregunta..." autocomplete="off"/>
+        <button class="btn-sub" onclick="submitTxt()">&#10003; OK</button>
+      </div>
+    </div>
+    <div id="optsArea" class="opts-grid" style="display:none"></div>
+  </div>
+  <div class="fb-banner" id="fbBanner"></div>
+  <div class="sep"></div>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result" class="screen">
+  <div class="res-emoji">&#127942;</div>
+  <div class="res-title" style="color:var(--accent);text-shadow:var(--glow)">¡NIVEL SUPERADO!</div>
+  <div class="stars-row" id="starsRow"></div>
+  <div class="res-stats">
+    <div class="stat-box"><span class="stat-val" id="rScore">0</span><span class="stat-lbl">PUNTOS</span></div>
+    <div class="stat-box"><span class="stat-val" id="rCorrect">0</span><span class="stat-lbl">CORRECTAS</span></div>
+    <div class="stat-box"><span class="stat-val" id="rTime">0s</span><span class="stat-lbl">TIEMPO</span></div>
+    <div class="stat-box"><span class="stat-val" id="rCombo">x0</span><span class="stat-lbl">MEJOR COMBO</span></div>
+  </div>
+  <button class="btn-primary" onclick="goCharSel()">&#8635; NUEVA PARTIDA</button>
+</div>
+
+<!-- GAME OVER -->
+<div id="screen-gameover" class="screen">
+  <div class="res-emoji">&#128128;</div>
+  <div class="res-title" style="color:var(--accent2);text-shadow:var(--glow2)">GAME OVER</div>
+  <div class="info-box" id="goReason" style="color:var(--muted)"></div>
+  <div class="res-stats">
+    <div class="stat-box"><span class="stat-val" id="goScore">0</span><span class="stat-lbl">PUNTOS</span></div>
+    <div class="stat-box"><span class="stat-val" id="goCorrect">0</span><span class="stat-lbl">CORRECTAS</span></div>
+  </div>
+  <button class="btn-primary" onclick="goCharSel()">&#8635; INTENTAR DE NUEVO</button>
+</div>
+
+<!-- WRONG ANSWER MODAL -->
+<div class="modal-overlay" id="wrongOverlay">
+  <div class="modal-box">
+    <span class="modal-skull">&#128148;</span>
+    <div class="modal-title">¡RESPUESTA INCORRECTA!</div>
+    <div class="modal-why" id="modalWhy"></div>
+    <div class="modal-label">&#9658; LA RESPUESTA CORRECTA ES &#9668;</div>
+    <div class="modal-answer" id="modalAnswer"></div>
+    <div class="modal-lives" id="modalLives"></div>
+    <button class="btn-modal-close" id="btnModalClose" onclick="closeWrongModal()">&#10006; CERRAR Y CONTINUAR</button>
+  </div>
+</div>
+
+<script>
+// ── CHARACTERS ──────────────────────────────────────────
+const CHARS = [
+  {e:'🧙',l:'MAGO',     c:'Maestro Arcano'},
+  {e:'🧝',l:'ELFO',     c:'Arquero Élfico'},
+  {e:'🦸',l:'HÉROE',    c:'Guerrero Valiente'},
+  {e:'🧟',l:'NIGRO',    c:'Hechicero Oscuro'},
+  {e:'🧚',l:'HADA',     c:'Guardiana Mágica'},
+  {e:'🤖',l:'ANDROIDE', c:'Tecno Maestro'},
+];
+let selChar = null;
+
+function goCharSel(){
+  showScreen('charsel');
+  buildChars();
+}
+
+function buildChars(){
+  const g = document.getElementById('charGrid');
+  g.innerHTML = '';
+  CHARS.forEach((c,i) => {
+    const d = document.createElement('div');
+    d.className = 'char-card';
+    d.innerHTML = '<span class="char-emoji">'+c.e+'</span><div class="char-lbl">'+c.l+'</div><div class="char-cls">'+c.c+'</div>';
+    d.onclick = () => {
+      selChar = i;
+      document.querySelectorAll('.char-card').forEach(x => x.classList.remove('selected'));
+      d.classList.add('selected');
+      chkReady();
+    };
+    g.appendChild(d);
+  });
+  selChar = null;
+  document.getElementById('pName').value = '';
+  chkReady();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  buildChars();
+  document.getElementById('pName').addEventListener('input', chkReady);
+});
+
+function chkReady(){
+  const n = document.getElementById('pName').value.trim();
+  document.getElementById('btnPlay').disabled = !(selChar !== null && n.length >= 2);
+}
+
+// ── QUESTION BANK ────────────────────────────────────────
+const QB = [
+  {id:1, t:'q', q:'¿Cómo se llama tu profesor de matemáticas?',
+   o:['Mi profesor se llama el señor García.','Me llamo Carlos y soy estudiante.','El profesor está en la sala de reuniones.','Se llama matemáticas avanzadas.'], c:0},
+  {id:2, t:'q', q:'¿A qué hora empieza la reunión?',
+   o:['La reunión dura dos horas.','La reunión es en la sala principal.','La reunión empieza a las tres de la tarde.','Hay una reunión el martes.'], c:2},
+  {id:3, t:'q', q:'¿Dónde vive tu familia?',
+   o:['Mi familia es muy grande y unida.','Mi familia vive en la ciudad de Guadalajara.','Tengo dos hermanos y una hermana.','Vivo con mis padres desde hace años.'], c:1},
+  {id:4, t:'q', q:'¿Por qué llegaste tarde a clase?',
+   o:['Llegué a las nueve de la mañana.','La clase es muy interesante hoy.','Llegué tarde porque el autobús se averió.','No me gusta llegar tarde a ningún lugar.'], c:2},
+  {id:5, t:'q', q:'¿Cuánto cuesta este libro?',
+   o:['El libro tiene doscientas páginas.','Este libro cuesta ciento cincuenta pesos.','El libro es de historia universal.','Compré el libro la semana pasada.'], c:1},
+  {id:6, t:'q', q:'¿Cuál es tu dirección de correo electrónico?',
+   o:['No me gusta usar el correo electrónico.','Tengo varias cuentas de correo.','Mi dirección de correo es ejemplo@correo.com.','El correo electrónico llegó esta mañana.'], c:2},
+  {id:7, t:'q', q:'¿Quién te enseñó a hablar español?',
+   o:['El español es mi idioma favorito.','Me lo enseñó mi abuela desde pequeño.','El español se habla en muchos países.','Aprender idiomas requiere práctica diaria.'], c:1},
+  {id:8, t:'q', q:'¿Cuándo fue la última vez que visitaste a tus abuelos?',
+   o:['Mis abuelos viven muy lejos de aquí.','Los visité el fin de semana pasado.','Tengo cuatro abuelos en total.','Quisiera visitarlos pronto.'], c:1},
+  {id:9, t:'q', q:'¿Cómo puedo llegar a la biblioteca municipal?',
+   o:['La biblioteca tiene muchos libros interesantes.','Me gustaría ir a la biblioteca contigo.','Debes tomar la calle principal y girar a la derecha.','La biblioteca cierra a las ocho de la noche.'], c:2},
+  {id:10, t:'q', q:'¿De dónde eres originalmente?',
+   o:['Soy de la ciudad de Monterrey, México.','Vivo aquí desde hace cinco años.','Me gusta mucho este lugar donde vivo.','Soy estudiante de ingeniería mecánica.'], c:0},
+  {id:11, t:'q', q:'¿Qué transporte usas para ir al trabajo?',
+   o:['El trabajo queda muy lejos de mi casa.','Voy al trabajo en metro y autobús.','Me gusta mucho mi trabajo actual.','Trabajo de lunes a viernes todos los días.'], c:1},
+  {id:12, t:'q', q:'¿Podrías explicarme cómo funciona este aparato?',
+   o:['Este aparato es muy caro y moderno.','No conozco bien este tipo de aparatos.','Claro, primero presionas el botón verde y luego ajustas la perilla.','El aparato llegó hoy por mensajería.'], c:2},
+  {id:13, t:'q', q:'¿Me podrías dar el número de teléfono de tu dentista?',
+   o:['Mi dentista trabaja los martes y jueves.','Sí, su número es el 55-1234-5678.','Fui al dentista hace dos semanas.','El dentista queda cerca del parque central.'], c:1},
+  {id:14, t:'q', q:'¿Cuántos idiomas hablas con fluidez?',
+   o:['Estudio idiomas desde hace varios años.','Los idiomas son importantes en el trabajo.','Hablo tres idiomas con fluidez: español, inglés y francés.','Quisiera aprender más idiomas en el futuro.'], c:2},
+  {id:15, t:'q', q:'¿A quién debo contactar si tengo un problema técnico?',
+   o:['Los problemas técnicos son muy frecuentes.','Debes contactar al departamento de soporte técnico.','El técnico viene mañana a revisar el equipo.','Tuve un problema técnico el lunes pasado.'], c:1},
+  {id:16, t:'a',
+   ans:'Me llamo Sofía Ramírez y tengo veintitrés años.',
+   cq:'¿Cómo te llamas y cuántos años tienes?',
+   p:['cómo te llamas','cuántos años tienes','qué edad tienes','cuál es tu nombre']},
+  {id:17, t:'a',
+   ans:'La farmacia más cercana está a dos cuadras de aquí.',
+   cq:'¿Dónde está la farmacia más cercana?',
+   p:['dónde está la farmacia','dónde hay una farmacia','dónde queda la farmacia','cómo llego a la farmacia']},
+  {id:18, t:'a',
+   ans:'El vuelo sale a las ocho y media de la mañana.',
+   cq:'¿A qué hora sale el vuelo?',
+   p:['a qué hora sale el vuelo','cuándo sale el vuelo','qué hora sale el vuelo','a qué hora es el vuelo']},
+  {id:19, t:'a',
+   ans:'No pude asistir porque me sentía muy mal de salud.',
+   cq:'¿Por qué no pudiste asistir?',
+   p:['por qué no pudiste asistir','por qué no fuiste','por qué faltaste','por qué no asististe']},
+  {id:20, t:'a',
+   ans:'El paquete llegará el próximo lunes por la tarde.',
+   cq:'¿Cuándo llegará el paquete?',
+   p:['cuándo llegará el paquete','cuándo llega el paquete','para cuándo llega','qué día llega el paquete']},
+  {id:21, t:'a',
+   ans:'El restaurante cierra los domingos y los días festivos.',
+   cq:'¿Cuándo cierra el restaurante?',
+   p:['cuándo cierra el restaurante','qué días cierra','cuándo está cerrado el restaurante']},
+  {id:22, t:'a',
+   ans:'Para inscribirte necesitas tu identificación oficial y un comprobante de domicilio.',
+   cq:'¿Qué necesito para inscribirme?',
+   p:['qué necesito para inscribirme','qué documentos necesito','qué se necesita para inscribirse','qué debo llevar']},
+  {id:23, t:'a',
+   ans:'La conferencia durará aproximadamente tres horas.',
+   cq:'¿Cuánto dura la conferencia?',
+   p:['cuánto dura la conferencia','cuánto tiempo dura','cuántas horas dura']},
+  {id:24, t:'a',
+   ans:'El responsable del proyecto es el ingeniero Hernández.',
+   cq:'¿Quién es el responsable del proyecto?',
+   p:['quién es el responsable','quién está a cargo','quién maneja el proyecto','quién dirige el proyecto','quién es el encargado']},
+  {id:25, t:'a',
+   ans:'Puedes encontrar esa información en la página oficial del gobierno.',
+   cq:'¿Dónde puedo encontrar esa información?',
+   p:['dónde puedo encontrar','dónde busco','dónde está esa información','cómo obtengo esa información']},
+  {id:26, t:'a',
+   ans:'El precio del curso incluye materiales y certificado.',
+   cq:'¿Qué incluye el precio del curso?',
+   p:['qué incluye el precio','qué tiene incluido','qué contiene el curso']},
+  {id:27, t:'a',
+   ans:'El jefe autorizó el cambio de horario desde el lunes.',
+   cq:'¿Quién autorizó el cambio de horario?',
+   p:['quién autorizó','quién aprobó el cambio','quién dio permiso','quién lo autorizó']},
+  {id:28, t:'a',
+   ans:'Estudié en la Universidad Nacional durante cinco años.',
+   cq:'¿Dónde estudiaste y cuánto tiempo?',
+   p:['dónde estudiaste','en qué universidad','cuánto tiempo estudiaste']},
+  {id:29, t:'a',
+   ans:'Prefiero comunicarme por mensaje de texto porque es más rápido.',
+   cq:'¿Por qué prefieres comunicarte por mensaje de texto?',
+   p:['por qué prefieres','cómo prefieres comunicarte','por qué usas mensajes de texto']},
+  {id:30, t:'a',
+   ans:'La contraseña para la red wifi es escuela2024.',
+   cq:'¿Cuál es la contraseña para la red wifi?',
+   p:['cuál es la contraseña','qué contraseña','cuál es el password','qué es la clave del wifi']},
+];
+
+// ── GAME STATE ───────────────────────────────────────────
+let G = {};
+let TI = null;
+let shownIds = [];
+try { shownIds = JSON.parse(localStorage.getItem('grq_shown') || '[]'); } catch(e){ shownIds=[]; }
+
+function getRQ(n){
+  let pool = QB.filter(q => !shownIds.includes(q.id));
+  if(pool.length < n){ shownIds = []; localStorage.setItem('grq_shown','[]'); pool = QB.slice(); }
+  return pool.slice().sort(() => Math.random() - .5).slice(0, n);
+}
+
+function startGame(){
+  const nm = document.getElementById('pName').value.trim();
+  if(!nm || selChar === null) return;
+  const qs = getRQ(10);
+  qs.forEach(q => { if(!shownIds.includes(q.id)) shownIds.push(q.id); });
+  try { localStorage.setItem('grq_shown', JSON.stringify(shownIds)); } catch(e){}
+  const ch = CHARS[selChar];
+  G = {qs, cur:0, lives:3, score:0, correct:0, combo:0, best:0,
+       timeLeft:600, startT:Date.now(), answered:false, name:nm, ch:ch};
+  document.getElementById('hudAv').textContent = ch.e;
+  document.getElementById('hudNm').textContent = nm.toUpperCase();
+  showScreen('game');
+  updHUD();
+  loadQ();
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(TI);
+  TI = setInterval(() => {
+    G.timeLeft--;
+    updTimer();
+    if(G.timeLeft <= 0){ clearInterval(TI); endGame('time'); }
+  }, 1000);
+}
+
+function updTimer(){
+  var m = String(Math.floor(G.timeLeft/60)).padStart(2,'0');
+  var s = String(G.timeLeft%60).padStart(2,'0');
+  var el = document.getElementById('timerD');
+  el.textContent = m+':'+s;
+  el.className = 'timer' + (G.timeLeft <= 60 ? ' urgent' : '');
+}
+
+function updHUD(){
+  for(var i=1;i<=3;i++){
+    document.getElementById('h'+i).className = 'heart' + (i > G.lives ? ' lost' : '');
+  }
+  document.getElementById('lvBadge').textContent = 'LV '+(Math.floor(G.correct/3)+1);
+  document.getElementById('scoreD').textContent = G.score;
+  document.getElementById('progFill').style.width = (G.cur/10*100)+'%';
+  document.getElementById('progLbl').textContent = 'PREGUNTA '+G.cur+' / 10';
+  document.getElementById('xpFill').style.width = ((G.correct%3)/3*100)+'%';
+  document.getElementById('comboD').textContent = G.combo>=2 ? '⚡ COMBO x'+G.combo : '';
+}
+
+function loadQ(){
+  if(G.cur >= 10){ clearInterval(TI); endGame('win'); return; }
+  var q = G.qs[G.cur];
+  G.answered = false;
+
+  var fb = document.getElementById('fbBanner');
+  fb.className = 'fb-banner';
+  fb.innerHTML = '';
+
+  if(q.t === 'a'){
+    document.getElementById('tBadge').className = 'type-badge badge-a';
+    document.getElementById('tBadge').textContent = '✏ ESCRIBE LA PREGUNTA';
+    document.getElementById('qText').textContent = '"'+q.ans+'"';
+    document.getElementById('qInst').innerHTML = '¿Qué pregunta originó esta respuesta?<br>Escríbela con <strong>¿ ? acentos y mayúscula inicial</strong>.';
+    document.getElementById('inputArea').style.display = 'block';
+    document.getElementById('optsArea').style.display = 'none';
+    var inp = document.getElementById('txtAns');
+    inp.value = ''; inp.disabled = false; inp.className = 'ans-input';
+    setTimeout(function(){ inp.focus(); }, 100);
+  } else {
+    document.getElementById('tBadge').className = 'type-badge badge-q';
+    document.getElementById('tBadge').textContent = '🎯 ELIGE LA RESPUESTA';
+    document.getElementById('qText').textContent = q.q;
+    document.getElementById('qInst').textContent = 'Selecciona la opción que responde correctamente a esta pregunta.';
+    document.getElementById('inputArea').style.display = 'none';
+    var oa = document.getElementById('optsArea');
+    oa.style.display = 'grid'; oa.innerHTML = '';
+    var shuffled = q.o.map(function(txt,i){ return {txt:txt, i:i}; }).sort(function(){ return Math.random()-.5; });
+    shuffled.forEach(function(item){
+      var b = document.createElement('button');
+      b.className = 'opt-btn'; b.textContent = item.txt; b.dataset.idx = item.i;
+      b.onclick = function(){ selOpt(b, item.i, q.c); };
+      oa.appendChild(b);
+    });
+  }
+
+  var card = document.getElementById('qCard');
+  card.style.animation = 'none'; void card.offsetWidth; card.style.animation = 'slideIn .4s ease';
+}
+
+// ── SELECT OPTION ────────────────────────────────────────
+function selOpt(btn, chosen, correct){
+  if(G.answered) return;
+  G.answered = true;
+  var q = G.qs[G.cur];
+  document.querySelectorAll('.opt-btn').forEach(function(b){
+    b.disabled = true;
+    if(parseInt(b.dataset.idx) === correct) b.classList.add('correct');
+  });
+  if(chosen === correct){
+    onCorrect();
+    setTimeout(nextQ, 1800);
+  } else {
+    btn.classList.add('wrong');
+    onWrong();
+    showWrongModal(q.o[correct], 'Esa opción no responde correctamente a la pregunta.');
+  }
+}
+
+// ── SUBMIT TEXT ──────────────────────────────────────────
+function submitTxt(){
+  if(G.answered) return;
+  var inp = document.getElementById('txtAns');
+  var raw = inp.value.trim();
+  if(!raw) return;
+  G.answered = true;
+  inp.disabled = true;
+
+  var q = G.qs[G.cur];
+  var low = raw.toLowerCase();
+
+  var hasPunct = raw.startsWith('¿') && raw.trimEnd().endsWith('?');
+  var hasPattern = q.p.some(function(p){ return low.includes(p); });
+
+  var accents = ['á','é','í','ó','ú','ü','ñ'];
+  var cqLow = q.cq.toLowerCase();
+  var needed = accents.filter(function(a){ return cqLow.includes(a); });
+  var hasAcc = needed.every(function(a){ return low.includes(a); });
+
+  var ok = hasPunct && hasPattern && hasAcc;
+
+  if(ok){
+    inp.className = 'ans-input ai-ok';
+    onCorrect();
+    showFB(true, '¡CORRECTO! +' + (G.combo>=3?150:G.combo>=2?120:100) + ' pts');
+    setTimeout(nextQ, 1800);
+  } else {
+    inp.className = 'ans-input ai-wrong';
+    var why = '';
+    if(!hasPunct) why = 'Toda pregunta en español debe comenzar con ¿ y terminar con ?';
+    else if(!hasAcc) why = 'Revisa los acentos ortográficos de tu respuesta.';
+    else why = 'El contenido no corresponde a la situación planteada.';
+    onWrong();
+    showWrongModal(q.cq, why);
+  }
+}
+
+// ── CORRECT / WRONG ──────────────────────────────────────
+function onCorrect(){
+  G.correct++; G.combo++;
+  if(G.combo > G.best) G.best = G.combo;
+  var pts = G.combo>=3?150:G.combo>=2?120:100;
+  G.score += pts;
+  showFB(true, G.combo>=2 ? '¡COMBO x'+G.combo+'! +'+pts+' pts' : '¡CORRECTO! +'+pts+' pts');
+  flash('good');
+  floatTxt('+'+pts, '#00ffcc');
+  updHUD();
+}
+
+function onWrong(){
+  G.lives--; G.combo = 0;
+  G.score = Math.max(0, G.score - 20);
+  flash('hit');
+  floatTxt('-20', '#ff4466');
+  updHUD();
+}
+
+// ── WRONG ANSWER MODAL ───────────────────────────────────
+function showWrongModal(correctAnswer, reason){
+  document.getElementById('modalWhy').textContent = reason;
+  document.getElementById('modalAnswer').textContent = correctAnswer;
+  var lv = G.lives;
+  var livesHtml = '';
+  for(var i=0;i<lv;i++) livesHtml += '❤️ ';
+  for(var i=0;i<(3-lv);i++) livesHtml += '🖤 ';
+  if(lv <= 0){
+    document.getElementById('modalLives').textContent = '💀 SIN VIDAS — FIN DEL JUEGO';
+    document.getElementById('btnModalClose').textContent = '✖ VER RESULTADO';
+  } else {
+    document.getElementById('modalLives').innerHTML = livesHtml + '&nbsp; '+lv+' VIDA'+(lv!==1?'S':'')+' RESTANTE'+(lv!==1?'S':'');
+    document.getElementById('btnModalClose').textContent = '✖ CERRAR Y CONTINUAR';
+  }
+  document.getElementById('wrongOverlay').classList.add('show');
+}
+
+function closeWrongModal(){
+  document.getElementById('wrongOverlay').classList.remove('show');
+  if(G.lives <= 0){
+    clearInterval(TI);
+    endGame('lives');
+  } else {
+    nextQ();
+  }
+}
+
+// ── MISC ─────────────────────────────────────────────────
+function showFB(ok, msg){
+  var fb = document.getElementById('fbBanner');
+  fb.innerHTML = msg;
+  fb.className = 'fb-banner ' + (ok ? 'ok' : 'bad');
+}
+
+function nextQ(){
+  if(G.lives <= 0) return;
+  G.cur++;
+  updHUD();
+  loadQ();
+}
+
+function endGame(reason){
+  clearInterval(TI);
+  if(reason === 'win'){
+    var el = Math.floor((Date.now()-G.startT)/1000);
+    var stars = G.lives===3?3:G.lives===2?2:1;
+    document.getElementById('rScore').textContent = G.score;
+    document.getElementById('rCorrect').textContent = G.correct;
+    document.getElementById('rTime').textContent = el+'s';
+    document.getElementById('rCombo').textContent = 'x'+G.best;
+    document.getElementById('starsRow').textContent = '⭐'.repeat(stars)+'☆'.repeat(3-stars);
+    showScreen('result');
+    launchConfetti();
+  } else {
+    document.getElementById('goScore').textContent = G.score;
+    document.getElementById('goCorrect').textContent = G.correct;
+    document.getElementById('goReason').textContent =
+      reason==='lives' ? 'Te quedaste sin vidas. ¡Estudia más y vuelve a intentarlo!' :
+      '⏱ Se agotó el tiempo. ¡La próxima vez sé más rápido!';
+    showScreen('gameover');
+  }
+}
+
+// ── SPECIAL CHAR INSERT ──────────────────────────────────
+function ins(ch){
+  var inp = document.getElementById('txtAns');
+  if(inp.disabled) return;
+  var s = inp.selectionStart, e = inp.selectionEnd, v = inp.value;
+  inp.value = v.slice(0,s)+ch+v.slice(e);
+  inp.selectionStart = inp.selectionEnd = s+ch.length;
+  inp.focus();
+}
+
+document.addEventListener('keydown', function(ev){
+  if(ev.key==='Enter' && document.getElementById('screen-game').classList.contains('active')){
+    if(document.activeElement === document.getElementById('txtAns')) submitTxt();
+  }
+});
+
+// ── HELPERS ──────────────────────────────────────────────
+function showScreen(n){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById('screen-'+n).classList.add('active');
+}
+
+function flash(t){
+  var el = document.getElementById('sf');
+  el.className = 'sf '+t;
+  setTimeout(function(){ el.className='sf'; }, 300);
+}
+
+function floatTxt(txt, col){
+  var el = document.createElement('div');
+  el.className = 'float-txt'; el.textContent = txt; el.style.color = col;
+  el.style.left = (30+Math.random()*40)+'%'; el.style.top = '40%';
+  document.body.appendChild(el);
+  setTimeout(function(){ el.remove(); }, 1000);
+}
+
+// ── PARTICLES ────────────────────────────────────────────
+(function(){
+  var cv = document.getElementById('particles');
+  var ctx = cv.getContext('2d');
+  var W,H,st=[];
+  function resize(){ W=cv.width=window.innerWidth; H=cv.height=window.innerHeight; }
+  function init(){
+    resize(); st=[];
+    for(var i=0;i<80;i++) st.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.3,spd:Math.random()*.3+.1,op:Math.random()});
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    st.forEach(function(s){
+      s.y-=s.spd; s.op+=.005;
+      if(s.y<0){s.y=H; s.x=Math.random()*W;}
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,255,204,'+Math.abs(Math.sin(s.op))*.6+')'; ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',init); init(); draw();
+})();
+
+// ── CONFETTI ─────────────────────────────────────────────
+function launchConfetti(){
+  var cols=['#00ffcc','#ff4466','#ffcc00','#aa44ff','#fff'];
+  var st2 = document.createElement('style');
+  st2.textContent = '@keyframes CF{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}';
+  document.head.appendChild(st2);
+  for(var i=0;i<70;i++){
+    (function(delay){
+      setTimeout(function(){
+        var el=document.createElement('div');
+        var col=cols[Math.floor(Math.random()*cols.length)];
+        var w=6+Math.random()*8; var h=6+Math.random()*8;
+        var dur=1.5+Math.random()*2;
+        el.style.cssText='position:fixed;z-index:9990;pointer-events:none;width:'+w+'px;height:'+h+'px;background:'+col+';left:'+Math.random()*100+'%;top:-10px;animation:CF '+dur+'s ease forwards;transform:rotate('+Math.random()*360+'deg);border-radius:'+(Math.random()>.5?'50%':'2px')+';';
+        document.body.appendChild(el);
+        setTimeout(function(){el.remove();},4000);
+      }, delay);
+    })(i*25);
+  }
+}
+</script>
+</body>
+</html>
